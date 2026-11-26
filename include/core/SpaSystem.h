@@ -54,5 +54,10 @@ public:
     Repository<InventoryItem>& get_inventory_repo();
     Repository<Appointment>& get_appointment_repo();
     const std::vector<std::shared_ptr<Service>>& get_services() const;
+
+    Client& add_client(const std::string& name, const std::string& phone);
+
+    std::vector<Employee> get_qualified_employees(int service_id) const;
+    std::vector<Room> get_compatible_rooms(int service_id) const;
 };
 #endif //SPASYSTEM_H

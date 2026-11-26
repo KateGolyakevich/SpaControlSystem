@@ -6,6 +6,8 @@
 #include <QDoubleSpinBox>
 #include <QListWidget>
 #include <QLabel>
+#include <QPushButton>
+#include <QString>
 #include <vector>
 #include "core/SpaSystem.h"
 

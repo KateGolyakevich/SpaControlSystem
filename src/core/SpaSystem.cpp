@@ -195,7 +195,6 @@ void SpaSystem::complete_appointment(int appointment_id) {
     save_all_data();
 }
 
-// КОНСТРУКТОР СПА-ПАКЕТА (КИЛЛЕР-ФИЧА)
 void SpaSystem::create_spa_package(const std::string& title, double discount,
                                    const std::vector<int>& included_service_ids) {
     int new_id = generate_service_id();
@@ -212,10 +211,49 @@ void SpaSystem::create_spa_package(const std::string& title, double discount,
     FileManager::save_services(data_directory + "/services.txt", services_list);
 }
 
-// ГЕТТЕРЫ ДЛЯ ИНТЕРФЕЙСА
 Repository<Client>& SpaSystem::get_client_repo() { return client_repo; }
 Repository<Employee>& SpaSystem::get_employee_repo() { return employee_repo; }
 Repository<Room>& SpaSystem::get_room_repo() { return room_repo; }
 Repository<InventoryItem>& SpaSystem::get_inventory_repo() { return inventory_repo; }
 Repository<Appointment>& SpaSystem::get_appointment_repo() { return appointment_repo; }
 const std::vector<std::shared_ptr<Service>>& SpaSystem::get_services() const { return services_list; }
+
+Client& SpaSystem::add_client(const std::string& name, const std::string& phone) {
+    int max_id = 0;
+    for (const auto& c : client_repo.get_all()) {
+        if (c.get_id() > max_id) max_id = c.get_id();
+    }
+    int new_id = max_id + 1;
+    client_repo.add(Client(new_id, name, phone, 0.0, 0.0));
+    save_all_data();
+    return *client_repo.find_by_id(new_id);
+}
+
+std::vector<Employee> SpaSystem::get_qualified_employees(int service_id) const {
+    std::vector<Employee> result;
+    auto s = find_service_by_id(service_id);
+    if (!s) return result;
+
+    for (const auto& emp : employee_repo.get_all()) {
+        if (emp.can_perform(s->get_category())) {
+            result.push_back(emp);
+        }
+    }
+    return result;
+}
+
+std::vector<Room> SpaSystem::get_compatible_rooms(int service_id) const {
+    std::vector<Room> result;
+    auto s = find_service_by_id(service_id);
+    if (!s) return result;
+
+    for (const auto& room : room_repo.get_all()) {
+        // Баня только в термальной зоне, массаж в массажном зале, бассейн в аква-зоне
+        if (s->get_category() == "Банные практики" && room.get_type() == "Термальная зона") result.push_back(room);
+        else if (s->get_category() == "Массаж" && room.get_type() == "Массажный зал") result.push_back(room);
+        else if (s->get_category() == "Аква-зона" && room.get_type() == "Аква-зона") result.push_back(room);
+        else if (s->get_category() == "Косметология" && (room.get_type() == "Массажный зал" || room.get_type() == "Релакс-зона")) result.push_back(room);
+        else if (room.get_type() == "Релакс-зона") result.push_back(room);
+    }
+    return result;
+}

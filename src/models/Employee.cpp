@@ -42,3 +42,12 @@ std::ostream& operator<<(std::ostream& os, const Employee& employee) {
        << employee.salary_rate;
     return os;
 }
+bool Employee::can_perform(const std::string& service_category) const {
+    if (specialty.find("Массажист") != std::string::npos && service_category == "Массаж") return true;
+    if (specialty.find("Пармейстер") != std::string::npos && service_category == "Банные практики") return true;
+    if (specialty.find("банщик") != std::string::npos && service_category == "Банные практики") return true;
+    if (specialty.find("Косметолог") != std::string::npos && service_category == "Косметология") return true;
+    if (specialty.find("аква") != std::string::npos && service_category == "Аква-зона") return true;
+    if (specialty.find("СПА") != std::string::npos) return true; // Универсальные спа-технологи могут всё
+    return false;
+}
