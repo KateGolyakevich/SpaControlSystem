@@ -237,12 +237,28 @@ void MainWindow::refresh_calendar_grid() {
     }
 }
 
-// Клик по свободной ячейке календаря сразу открывает окно бронирования
-void MainWindow::on_calendar_cell_clicked(int row, int) {
+
+void MainWindow::on_calendar_cell_clicked(int row, int column) {
     if (!user_session.is_admin) return;
-    auto item = table_calendar->item(row, 0);
-    if (item && item->text().contains("Свободно")) {
-        on_btn_add_appointment_clicked();
+
+    auto item = table_calendar->item(row, column);
+    if (!item) return;
+
+    // Если кликнули на свободный слот:
+    if (item->text().contains("Свободно")) {
+        // 1. Извлекаем выбранного мастера из колонки
+        const auto& emps = spa_system.get_employee_repo().get_all();
+        if (column >= static_cast<int>(emps.size())) return;
+        int clicked_employee_id = emps[column].get_id();
+
+        // 2. Извлекаем выбранный час из строки (например: "14:00")
+        QString clicked_time = table_calendar->verticalHeaderItem(row)->text();
+
+        // 3. Открываем окно с ЖЕСТКОЙ привязкой к этому мастеру и времени:
+        AddAppointmentDialog dialog(&spa_system, clicked_employee_id, clicked_time, this);
+        if (dialog.exec() == QDialog::Accepted) {
+            refresh_all_views();
+        }
     }
 }
 

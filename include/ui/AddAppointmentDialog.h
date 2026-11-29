@@ -7,7 +7,6 @@
 #include <QPushButton>
 #include <QString>
 #include <QWidget>
-#include <QWidget>
 #include <QLabel>
 #include "core/SpaSystem.h"
 
@@ -16,6 +15,8 @@ class AddAppointmentDialog : public QDialog {
 
 private:
     SpaSystem* spa_system;
+    int fixed_employee_id; // ID зафиксированного мастера (-1 если открыто общей кнопкой)
+    QString fixed_time_slot;
 
     QComboBox* combo_clients;
     QPushButton* btn_add_client;
@@ -28,14 +29,20 @@ private:
     QPushButton* btn_cancel;
 
     void setup_ui();
-    void populate_services();
+    void populate_services_for_fixed_employee();
     void populate_clients();
     void update_filtered_resources();
     void check_live_availability();
 
 public:
+    // 1. Для общей кнопки "+ Записать клиента" (свободный выбор мастера)
     explicit AddAppointmentDialog(SpaSystem* system, QWidget* parent = nullptr);
-    ~AddAppointmentDialog() override = default;
+
+    // 2. Для клика по ячейке Google Календаря (мастер зафиксирован!)
+    AddAppointmentDialog(SpaSystem* system, int preselected_emp_id,
+                         const QString& preselected_time, QWidget* parent = nullptr);
+
+    ~AddAppointmentDialog() = default;
 
 private slots:
     void on_service_changed(int index);

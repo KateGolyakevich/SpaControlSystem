@@ -3,7 +3,7 @@
 #include <QHBoxLayout>
 #include <QFormLayout>
 #include <QMessageBox>
-#include <QPushButton> // <--- Добавили этот заголовок!
+#include <QPushButton>
 
 SpaPackageBuilderDialog::SpaPackageBuilderDialog(SpaSystem* system, QWidget* parent)
     : QDialog(parent), spa_system(system) {
@@ -83,6 +83,15 @@ void SpaPackageBuilderDialog::on_btn_add_service_clicked() {
     if (!current_item) return;
 
     int service_id = current_item->data(Qt::UserRole).toInt();
+
+    for (int existing_id : selected_service_ids) {
+        if (existing_id == service_id) {
+            QMessageBox::warning(this, "Дубликат процедуры",
+                "Эта процедура уже добавлена в состав СПА-пакета!\nПовторное добавление одной и той же услуги запрещено.");
+            return;
+        }
+    }
+
     selected_service_ids.push_back(service_id);
 
     auto new_item = new QListWidgetItem(current_item->text());
@@ -132,6 +141,14 @@ void SpaPackageBuilderDialog::on_btn_save_package_clicked() {
     if (selected_service_ids.empty()) {
         QMessageBox::warning(this, "Внимание", "Добавьте хотя бы одну процедуру в пакет!");
         return;
+    }
+
+    for (const auto& s : spa_system->get_services()) {
+        if (s->get_title() == title.toStdString()) {
+            QMessageBox::warning(this, "Дубликат названия",
+                "Услуга или СПА-программа с таким названием уже существует в прайс-листе!\nПридумайте уникальное имя.");
+            return;
+        }
     }
 
     double discount = spin_discount->value() / 100.0;
