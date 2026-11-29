@@ -7,6 +7,7 @@
 #include <QListWidget>
 #include <QLabel>
 #include <QPushButton>
+#include <QComboBox>
 #include <QString>
 #include <vector>
 #include "core/SpaSystem.h"
@@ -20,9 +21,11 @@ private:
 
     QLineEdit* edit_title;
     QDoubleSpinBox* spin_discount;
+    QComboBox* combo_category_filter;
     QListWidget* list_available;
     QListWidget* list_selected;
     QLabel* label_summary;
+    QLabel* label_resource_info;
 
     void setup_ui();
     void populate_available_services();
@@ -33,6 +36,7 @@ public:
     ~SpaPackageBuilderDialog() override = default;
 
 private slots:
+    void on_filter_changed(int index);
     void on_btn_add_service_clicked();
     void on_btn_remove_service_clicked();
     void on_btn_save_package_clicked();

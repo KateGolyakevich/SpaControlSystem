@@ -14,7 +14,6 @@
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent), spa_system("data") {
-    // По умолчанию входим как Администратор
     user_session = {true, 0, "Администратор комплекса"};
     setup_ui();
     apply_role_permissions();
@@ -22,51 +21,53 @@ MainWindow::MainWindow(QWidget* parent)
 }
 
 void MainWindow::setup_ui() {
-    setWindowTitle("AuraSPA — Система управления спа-салоном и расписанием");
-    resize(1200, 750);
+    setWindowTitle("AuraSPA — Система управления спа-салоном");
+    resize(1200, 780);
 
     auto* central_widget = new QWidget(this);
     auto* main_layout = new QVBoxLayout(central_widget);
-    main_layout->setSpacing(10);
+    main_layout->setSpacing(8);
+    main_layout->setContentsMargins(12, 10, 12, 10);
 
-    // ВЕРХНЯЯ ПАНЕЛЬ: АВТОРИЗАЦИЯ И СМЕНА РОЛИ (Требование 2)
-    auto* auth_bar = new QHBoxLayout();
+    auto* top_bar = new QHBoxLayout();
+
     lbl_user_info = new QLabel(this);
-    lbl_user_info->setStyleSheet("font-size: 14px; font-weight: bold; color: #2c3e50; padding: 4px;");
+    lbl_user_info->setStyleSheet("font-size: 13px; font-weight: bold; color: #2c3e50;");
 
-    btn_switch_user = new QPushButton("👤 Сменить пользователя", this);
-    btn_switch_user->setStyleSheet("min-height: 36px; font-weight: bold; background-color: #34495e; color: white; border-radius: 4px; padding: 0 14px;");
+    btn_switch_user = new QPushButton("👤 Сменить роль", this);
+    btn_switch_user->setStyleSheet("min-height: 38px; font-weight: bold; background-color: #34495e; color: white; border-radius: 4px; padding: 0 12px;");
 
-    auth_bar->addWidget(lbl_user_info);
-    auth_bar->addStretch();
-    auth_bar->addWidget(btn_switch_user);
-    main_layout->addLayout(auth_bar);
-
-    // ПАНЕЛЬ КНОПОК УПРАВЛЕНИЯ (Крупные кнопки по требованию 4)
-    auto* toolbar_layout = new QHBoxLayout();
     btn_add_app = new QPushButton("➕ Записать клиента", this);
-    btn_complete_app = new QPushButton("✔️ Завершить сеанс", this);
+    btn_add_app->setStyleSheet("min-height: 42px; font-size: 13px; font-weight: bold; background-color: #27ae60; color: white; border-radius: 5px; padding: 0 18px;");
+
     btn_create_pkg = new QPushButton("🌿 Конструктор СПА-пакетов", this);
-    btn_export_receipt = new QPushButton("🧾 Экспорт чека", this);
-    btn_refresh = new QPushButton("🔄 Обновить сетку", this);
+    btn_create_pkg->setStyleSheet("min-height: 42px; font-size: 13px; font-weight: bold; background-color: #8e44ad; color: white; border-radius: 5px; padding: 0 18px;");
 
-    btn_add_app->setStyleSheet("min-height: 42px; font-size: 13px; font-weight: bold; background-color: #27ae60; color: white; border-radius: 5px; padding: 0 15px;");
-    btn_complete_app->setStyleSheet("min-height: 42px; font-size: 13px; font-weight: bold; background-color: #2980b9; color: white; border-radius: 5px; padding: 0 15px;");
-    btn_create_pkg->setStyleSheet("min-height: 42px; font-size: 13px; font-weight: bold; background-color: #8e44ad; color: white; border-radius: 5px; padding: 0 15px;");
-    btn_export_receipt->setStyleSheet("min-height: 42px; font-size: 13px; background-color: #d35400; color: white; border-radius: 5px; padding: 0 12px;");
-    btn_refresh->setStyleSheet("min-height: 42px; font-size: 13px; background-color: #7f8c8d; color: white; border-radius: 5px; padding: 0 12px;");
+    top_bar->addWidget(lbl_user_info);
+    top_bar->addWidget(btn_switch_user);
+    top_bar->addStretch();
+    top_bar->addWidget(btn_add_app);
+    top_bar->addWidget(btn_create_pkg);
+    main_layout->addLayout(top_bar);
 
-    toolbar_layout->addWidget(btn_add_app);
-    toolbar_layout->addWidget(btn_complete_app);
-    toolbar_layout->addWidget(btn_create_pkg);
-    toolbar_layout->addWidget(btn_export_receipt);
-    toolbar_layout->addStretch();
-    toolbar_layout->addWidget(btn_refresh);
-    main_layout->addLayout(toolbar_layout);
-
-    // ТАБЛИЦЫ И ВКЛАДКИ
     tab_widget = new QTabWidget(this);
-    tab_widget->setStyleSheet("QTabBar::tab { min-height: 36px; font-size: 13px; font-weight: bold; padding: 0 15px; }");
+
+    tab_widget->setTabPosition(QTabWidget::South);
+
+    tab_widget->setStyleSheet(
+        "QTabWidget::pane { border: 1px solid #bdc3c7; background: white; }"
+        "QTabBar::tab {"
+        "   min-height: 38px; padding: 0 20px; font-size: 13px; font-weight: normal;"
+        "   background: #e8ecef; color: #7f8c8d; border: 1px solid #ced4da; border-top: none;"
+        "   border-bottom-left-radius: 6px; border-bottom-right-radius: 6px; margin-right: 4px;"
+        "}"
+        "QTabBar::tab:selected {"
+        "   background: #2c3e50; color: #ffffff; font-weight: bold; border-color: #2c3e50;"
+        "}"
+        "QTabBar::tab:hover:!selected {"
+        "   background: #dcdde1; color: #2c3e50;"
+        "}"
+    );
 
     table_calendar = new QTableWidget(this);
     table_appointments = new QTableWidget(this);
@@ -76,49 +77,60 @@ void MainWindow::setup_ui() {
     table_services = new QTableWidget(this);
     table_inventory = new QTableWidget(this);
 
-    // Вкладка 1 — ТРЕБОВАНИЕ 1: Google Календарь
-    tab_widget->addTab(table_calendar, "📅 Интерактивный Календарь (Google Style)");
+    tab_widget->addTab(table_calendar, "📅 Интерактивный Календарь");
     tab_widget->addTab(table_appointments, "📋 Журнал записей");
     tab_widget->addTab(table_clients, "👥 Клиенты");
-    tab_widget->addTab(table_employees, "💆 Мастера и персонал");
-    tab_widget->addTab(table_rooms, "🚪 СПА-зоны и кабинеты");
-    tab_widget->addTab(table_services, "🏷️ Прайс-лист и программы");
-    tab_widget->addTab(table_inventory, "📦 Склад расходников");
+    tab_widget->addTab(table_employees, "💆 Мастера");
+    tab_widget->addTab(table_rooms, "🚪 СПА-зоны");
+    tab_widget->addTab(table_services, "🏷️ Прайс-лист");
+    tab_widget->addTab(table_inventory, "📦 Склад");
 
-    main_layout->addWidget(tab_widget);
+    main_layout->addWidget(tab_widget, 1);
+
+    auto* bottom_actions_layout = new QHBoxLayout();
+    btn_complete_app = new QPushButton("✔️ Завершить сеанс", this);
+    btn_complete_app->setStyleSheet("min-height: 40px; font-size: 13px; font-weight: bold; background-color: #2980b9; color: white; border-radius: 5px; padding: 0 16px;");
+
+    btn_export_receipt = new QPushButton("🧾 Экспорт чека", this);
+    btn_export_receipt->setStyleSheet("min-height: 40px; font-size: 13px; font-weight: bold; background-color: #d35400; color: white; border-radius: 5px; padding: 0 16px;");
+
+    bottom_actions_layout->addStretch();
+    bottom_actions_layout->addWidget(btn_complete_app);
+    bottom_actions_layout->addWidget(btn_export_receipt);
+    main_layout->addLayout(bottom_actions_layout);
+
     setCentralWidget(central_widget);
 
-    // Привязка сигналов
     connect(btn_switch_user, &QPushButton::clicked, this, &MainWindow::on_btn_switch_user_clicked);
     connect(btn_add_app, &QPushButton::clicked, this, &MainWindow::on_btn_add_appointment_clicked);
-    connect(btn_complete_app, &QPushButton::clicked, this, &MainWindow::on_btn_complete_appointment_clicked);
     connect(btn_create_pkg, &QPushButton::clicked, this, &MainWindow::on_btn_create_package_clicked);
+    connect(btn_complete_app, &QPushButton::clicked, this, &MainWindow::on_btn_complete_appointment_clicked);
     connect(btn_export_receipt, &QPushButton::clicked, this, &MainWindow::on_btn_export_receipt_clicked);
-    connect(btn_refresh, &QPushButton::clicked, this, &MainWindow::on_btn_refresh_clicked);
     connect(table_calendar, &QTableWidget::cellClicked, this, &MainWindow::on_calendar_cell_clicked);
 }
 
-// ТРЕБОВАНИЕ 2: Разделение прав доступа (Администратор vs Мастер)
 void MainWindow::apply_role_permissions() {
     if (user_session.is_admin) {
-        lbl_user_info->setText("🟢 Вы вошли как: <b>" + QString::fromStdString(user_session.display_name) + "</b> (Полный доступ)");
+        lbl_user_info->setText("🟢 Роль: <b>" + QString::fromStdString(user_session.display_name) + "</b>");
         btn_add_app->setVisible(true);
-        btn_complete_app->setVisible(true);
         btn_create_pkg->setVisible(true);
-        tab_widget->setTabVisible(2, true); // Клиенты
-        tab_widget->setTabVisible(3, true); // Сотрудники
-        tab_widget->setTabVisible(6, true); // Склад
+        btn_complete_app->setVisible(true);
+        btn_export_receipt->setVisible(true);
+        tab_widget->setTabVisible(2, true);
+        tab_widget->setTabVisible(3, true);
+        tab_widget->setTabVisible(6, true);
     } else {
-        lbl_user_info->setText("💆 Вы вошли как специалист: <b>" + QString::fromStdString(user_session.display_name) + "</b> (Персональный график)");
-        btn_add_app->setVisible(false);       // Мастер не может записывать новых клиентов
-        btn_create_pkg->setVisible(false);   // Мастер не меняет конфигурацию прайса
-        tab_widget->setTabVisible(2, false); // Скрываем базу клиентов от мастера
-        tab_widget->setTabVisible(3, false); // Скрываем зарплаты других сотрудников
-        tab_widget->setTabVisible(6, false); // Скрываем управление складом
+        lbl_user_info->setText("💆 Специалист: <b>" + QString::fromStdString(user_session.display_name) + "</b>");
+        btn_add_app->setVisible(false);
+        btn_create_pkg->setVisible(false);
+        btn_complete_app->setVisible(false);
+        btn_export_receipt->setVisible(false);
+        tab_widget->setTabVisible(2, false);
+        tab_widget->setTabVisible(3, false);
+        tab_widget->setTabVisible(6, false);
     }
 }
 
-// Смена роли пользователя через диалог выбора
 void MainWindow::on_btn_switch_user_clicked() {
     QStringList roles;
     roles << "🔑 Администратор (Полный доступ)";
@@ -127,13 +139,12 @@ void MainWindow::on_btn_switch_user_clicked() {
     }
 
     bool ok = false;
-    QString chosen = QInputDialog::getItem(this, "Авторизация", "Выберите роль для входа в систему:", roles, 0, false, &ok);
+    QString chosen = QInputDialog::getItem(this, "Смена роли", "Выберите пользователя:", roles, 0, false, &ok);
     if (!ok) return;
 
     if (chosen.startsWith("🔑")) {
         user_session = {true, 0, "Администратор комплекса"};
     } else {
-        // Извлекаем сотрудника
         for (const auto& emp : spa_system.get_employee_repo().get_all()) {
             if (chosen.contains(QString::fromStdString(emp.get_name()))) {
                 user_session = {false, emp.get_id(), emp.get_name()};
@@ -155,7 +166,6 @@ void MainWindow::refresh_all_views() {
     refresh_inventory_table();
 }
 
-// ТРЕБОВАНИЕ 1: Отрисовка расписания в стиле Google Calendar
 void MainWindow::refresh_calendar_grid() {
     table_calendar->clear();
 
@@ -163,7 +173,6 @@ void MainWindow::refresh_calendar_grid() {
     if (user_session.is_admin) {
         displayed_employees = spa_system.get_employee_repo().get_all();
     } else {
-        // Если зашел мастер — показываем только его колонку!
         auto me = spa_system.get_employee_repo().find_by_id(user_session.current_employee_id);
         if (me) displayed_employees.push_back(*me);
     }
@@ -176,7 +185,6 @@ void MainWindow::refresh_calendar_grid() {
     table_calendar->setHorizontalHeaderLabels(col_headers);
     table_calendar->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
 
-    // Сетка рабочих часов с 09:00 до 21:00
     QStringList time_slots = {
         "09:00", "10:00", "11:00", "12:00", "13:00", "14:00",
         "15:00", "16:00", "17:00", "18:00", "19:00", "20:00"
@@ -184,22 +192,20 @@ void MainWindow::refresh_calendar_grid() {
     table_calendar->setRowCount(time_slots.size());
     table_calendar->setVerticalHeaderLabels(time_slots);
 
-    // Заполняем свободными ячейками
     for (int r = 0; r < time_slots.size(); ++r) {
-        table_calendar->setRowHeight(r, 65); // Увеличенная высота полос времени
+        table_calendar->setRowHeight(r, 60);
         for (int c = 0; c < static_cast<int>(displayed_employees.size()); ++c) {
-            auto* empty_item = new QTableWidgetItem("🟢 Свободно\n(Нажмите для записи)");
-            empty_item->setTextAlignment(Qt::AlignCenter);
-            empty_item->setForeground(QBrush(QColor("#95a5a6")));
+            auto* empty_item = new QTableWidgetItem("");
+            empty_item->setBackground(QBrush(QColor("#ffffff")));
             table_calendar->setItem(r, c, empty_item);
         }
     }
 
-    // Размещаем полосы записей
+    // Занятые слоты: акцентные карточки
     for (const auto& app : spa_system.get_appointment_repo().get_all()) {
         std::string dt = app.get_date_time();
         if (dt.length() < 16) continue;
-        std::string time_str = dt.substr(11, 2) + ":00"; // Округляем до слота
+        std::string time_str = dt.substr(11, 2) + ":00";
 
         int row = time_slots.indexOf(QString::fromStdString(time_str));
         if (row < 0) continue;
@@ -230,13 +236,12 @@ void MainWindow::refresh_calendar_grid() {
             busy_item->setBackground(QBrush(QColor("#d5dbdb")));
             busy_item->setForeground(QBrush(QColor("#566573")));
         } else {
-            busy_item->setBackground(QBrush(QColor("#a3e4d7"))); // Красивая бирюзовая полоса занятости
+            busy_item->setBackground(QBrush(QColor("#a3e4d7")));
             busy_item->setForeground(QBrush(QColor("#0e6251")));
         }
         table_calendar->setItem(row, col, busy_item);
     }
 }
-
 
 void MainWindow::on_calendar_cell_clicked(int row, int column) {
     if (!user_session.is_admin) return;
@@ -244,17 +249,14 @@ void MainWindow::on_calendar_cell_clicked(int row, int column) {
     auto item = table_calendar->item(row, column);
     if (!item) return;
 
-    // Если кликнули на свободный слот:
-    if (item->text().contains("Свободно")) {
-        // 1. Извлекаем выбранного мастера из колонки
+    // Если ячейка свободна (нет текста брони):
+    if (item->text().isEmpty()) {
         const auto& emps = spa_system.get_employee_repo().get_all();
         if (column >= static_cast<int>(emps.size())) return;
         int clicked_employee_id = emps[column].get_id();
 
-        // 2. Извлекаем выбранный час из строки (например: "14:00")
         QString clicked_time = table_calendar->verticalHeaderItem(row)->text();
 
-        // 3. Открываем окно с ЖЕСТКОЙ привязкой к этому мастеру и времени:
         AddAppointmentDialog dialog(&spa_system, clicked_employee_id, clicked_time, this);
         if (dialog.exec() == QDialog::Accepted) {
             refresh_all_views();
@@ -394,7 +396,7 @@ void MainWindow::refresh_inventory_table() {
 }
 
 void MainWindow::on_btn_add_appointment_clicked() {
-    AddAppointmentDialog dialog(&spa_system, this);
+    AddAppointmentDialog dialog(&spa_system, -1, "", this);
     if (dialog.exec() == QDialog::Accepted) {
         refresh_all_views();
     }
@@ -403,7 +405,7 @@ void MainWindow::on_btn_add_appointment_clicked() {
 void MainWindow::on_btn_complete_appointment_clicked() {
     int current_row = table_appointments->currentRow();
     if (current_row < 0) {
-        QMessageBox::warning(this, "Внимание", "Выберите запись в таблице записей для завершения!");
+        QMessageBox::warning(this, "Внимание", "Выберите сеанс во вкладке «Журнал записей» для завершения!");
         return;
     }
 
@@ -430,15 +432,10 @@ void MainWindow::on_btn_create_package_clicked() {
 void MainWindow::on_btn_export_receipt_clicked() {
     int current_row = table_appointments->currentRow();
     if (current_row < 0) {
-        QMessageBox::warning(this, "Внимание", "Выберите запись в таблице записей для экспорта чека!");
+        QMessageBox::warning(this, "Внимание", "Выберите запись во вкладке «Журнал записей» для печати чека!");
         return;
     }
     int app_id = table_appointments->item(current_row, 0)->text().toInt();
     QString receipt_file = QString("data/receipt_app_%1.txt").arg(app_id);
-    QMessageBox::information(this, "Чек сформирован", "Кассовый чек сохранен по пути: " + receipt_file);
-}
-
-void MainWindow::on_btn_refresh_clicked() {
-    refresh_all_views();
-    QMessageBox::information(this, "Синхронизация", "Сетка календаря и таблицы успешно обновлены!");
+    QMessageBox::information(this, "Чек сформирован", "Кассовый чек сформирован: " + receipt_file);
 }

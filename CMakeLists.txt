@@ -64,4 +64,12 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         Qt6::Widgets
 )
 
+get_filename_component(QT_PREFIX "${Qt6_DIR}/../../.." ABSOLUTE)
+target_include_directories(${PROJECT_NAME} SYSTEM PRIVATE
+        ${QT_PREFIX}/include
+        ${QT_PREFIX}/include/QtCore
+        ${QT_PREFIX}/include/QtGui
+        ${QT_PREFIX}/include/QtWidgets
+)
+
 file(COPY ${CMAKE_CURRENT_SOURCE_DIR}/data DESTINATION ${CMAKE_BINARY_DIR})

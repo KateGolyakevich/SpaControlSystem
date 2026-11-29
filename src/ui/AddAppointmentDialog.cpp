@@ -10,7 +10,6 @@
 AddAppointmentDialog::AddAppointmentDialog(SpaSystem* system, QWidget* parent)
     : AddAppointmentDialog(system, -1, "", parent) {}
 
-// Расширенный конструктор с фиксацией мастера
 AddAppointmentDialog::AddAppointmentDialog(SpaSystem* system, int preselected_emp_id,
                                            const QString& preselected_time, QWidget* parent)
     : QDialog(parent), spa_system(system),
@@ -36,17 +35,14 @@ void AddAppointmentDialog::setup_ui() {
     auto* form_layout = new QFormLayout();
     form_layout->setSpacing(10);
 
-    // 1. МАСТЕР (Если кликнули по колонке, мастер закреплен и неизменяем!)
     combo_employees = new QComboBox(this);
     combo_employees->setStyleSheet("min-height: 38px; font-size: 13px; font-weight: bold;");
     form_layout->addRow("<b>1. Специалист:</b>", combo_employees);
 
-    // 2. УСЛУГА (Фильтруется строго под квалификацию этого мастера!)
     combo_services = new QComboBox(this);
     combo_services->setStyleSheet("min-height: 38px; font-size: 13px;");
     form_layout->addRow("<b>2. Процедура / Пакет:</b>", combo_services);
 
-    // 3. КЛИЕНТ + [+ Новый]
     auto* client_layout = new QHBoxLayout();
     combo_clients = new QComboBox(this);
     combo_clients->setStyleSheet("min-height: 38px; font-size: 13px;");
@@ -56,12 +52,10 @@ void AddAppointmentDialog::setup_ui() {
     client_layout->addWidget(btn_add_client);
     form_layout->addRow("<b>3. Клиент:</b>", client_layout);
 
-    // 4. СПА-ЗОНА
     combo_rooms = new QComboBox(this);
     combo_rooms->setStyleSheet("min-height: 38px; font-size: 13px;");
     form_layout->addRow("<b>4. Кабинет / Зона:</b>", combo_rooms);
 
-    // 5. ДАТА И ВРЕМЯ (Автоматически ставит выбранный в сетке час)
     QDateTime target_dt = QDateTime::currentDateTime();
     if (!fixed_time_slot.isEmpty()) {
         QStringList parts = fixed_time_slot.split(":");
@@ -70,9 +64,32 @@ void AddAppointmentDialog::setup_ui() {
         }
     }
     edit_datetime = new QDateTimeEdit(target_dt, this);
-    edit_datetime->setDisplayFormat("yyyy-MM-dd   HH:mm");
+    edit_datetime->setDisplayFormat("yyyy-MM-dd  HH:mm");
     edit_datetime->setCalendarPopup(true);
-    edit_datetime->setStyleSheet("min-height: 42px; font-size: 15px; font-weight: bold; padding-left: 8px;");
+
+    edit_datetime->setStyleSheet(
+        "QDateTimeEdit {"
+        "   border: 1px solid #bdc3c7;"
+        "   border-radius: 6px;"
+        "   padding: 6px 12px;"
+        "   font-size: 13px;"
+        "   font-weight: bold;"
+        "   color: #2c3e50;"
+        "   background-color: #ffffff;"
+        "   min-height: 28px;"
+        "}"
+        "QDateTimeEdit:focus {"
+        "   border: 2px solid #3498db;"
+        "}"
+        "QDateTimeEdit::drop-down {"
+        "   subcontrol-origin: padding;"
+        "   subcontrol-position: top right;"
+        "   width: 25px;"
+        "   border-left: 1px solid #ced4da;"
+        "   border-top-right-radius: 6px;"
+        "   border-bottom-right-radius: 6px;"
+        "}"
+    );
     form_layout->addRow("<b>5. Время сеанса:</b>", edit_datetime);
 
     main_layout->addLayout(form_layout);
@@ -99,19 +116,16 @@ void AddAppointmentDialog::setup_ui() {
     connect(btn_cancel, &QPushButton::clicked, this, &QDialog::reject);
 }
 
-// Заполнение услуг строго под выбранного мастера
 void AddAppointmentDialog::populate_services_for_fixed_employee() {
     combo_employees->clear();
     combo_services->clear();
 
     if (fixed_employee_id != -1) {
-        // Мы кликнули по конкретному мастеру в календаре:
         auto emp = spa_system->get_employee_repo().find_by_id(fixed_employee_id);
         if (emp) {
             combo_employees->addItem(QString::fromStdString(emp->get_name() + " (" + emp->get_specialty() + ")"), emp->get_id());
-            combo_employees->setEnabled(false); // Блокируем смену мастера!
+            combo_employees->setEnabled(false);
 
-            // Показываем ТОЛЬКО те услуги, которые умеет делать ЭТОТ мастер
             for (const auto& s : spa_system->get_services()) {
                 if (emp->can_perform(s->get_category()) || s->get_title().find("СПА-программа") != std::string::npos) {
                     QString text = QString("%1 (%2 мин, %3 руб.)")
@@ -123,7 +137,6 @@ void AddAppointmentDialog::populate_services_for_fixed_employee() {
             }
         }
     } else {
-        // Открыто общей кнопкой: загружаем всех
         for (const auto& emp : spa_system->get_employee_repo().get_all()) {
             combo_employees->addItem(QString::fromStdString(emp.get_name() + " (" + emp.get_specialty() + ")"), emp.get_id());
         }
@@ -156,7 +169,6 @@ void AddAppointmentDialog::update_filtered_resources() {
 
     std::string title = service->get_title();
 
-    // Подбираем подходящее помещение
     combo_rooms->clear();
     for (const auto& room : spa_system->get_room_repo().get_all()) {
         std::string r_name = room.get_name();
