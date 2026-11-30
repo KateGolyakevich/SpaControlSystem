@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QObject>
+#include <QMetaObject>
 #include <QMainWindow>
 #include <QTableWidget>
 #include <QTabWidget>

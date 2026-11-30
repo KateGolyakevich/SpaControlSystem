@@ -1,6 +1,8 @@
 #ifndef ADDAPPOINTMENTDIALOG_H
 #define ADDAPPOINTMENTDIALOG_H
 
+#include <QObject>
+#include <QMetaObject>
 #include <QDialog>
 #include <QComboBox>
 #include <QDateTimeEdit>

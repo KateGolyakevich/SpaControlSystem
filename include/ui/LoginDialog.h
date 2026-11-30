@@ -1,6 +1,8 @@
 #ifndef LOGINDIALOG_H
 #define LOGINDIALOG_H
 
+#include <QObject>
+#include <QMetaObject>
 #include <QDialog>
 #include <QComboBox>
 #include <QPushButton>

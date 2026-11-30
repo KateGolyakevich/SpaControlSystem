@@ -1,6 +1,7 @@
 #ifndef SPAPACKAGEBUILDERDIALOG_H
 #define SPAPACKAGEBUILDERDIALOG_H
-
+#include <QObject>
+#include <QMetaObject>
 #include <QDialog>
 #include <QLineEdit>
 #include <QDoubleSpinBox>
