@@ -1,6 +1,7 @@
 #include "ui/MainWindow.h"
 #include "ui/AddAppointmentDialog.h"
 #include "ui/SpaPackageBuilderDialog.h"
+#include "core/FileManager.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -11,6 +12,10 @@
 #include <QBrush>
 #include <QColor>
 #include <QFont>
+#include <QStandardPaths>
+#include <QDir>
+#include <QDesktopServices>
+#include <QUrl>
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent), spa_system("data") {
@@ -435,7 +440,31 @@ void MainWindow::on_btn_export_receipt_clicked() {
         QMessageBox::warning(this, "Внимание", "Выберите запись во вкладке «Журнал записей» для печати чека!");
         return;
     }
+
     int app_id = table_appointments->item(current_row, 0)->text().toInt();
-    QString receipt_file = QString("data/receipt_app_%1.txt").arg(app_id);
-    QMessageBox::information(this, "Чек сформирован", "Кассовый чек сформирован: " + receipt_file);
+    auto app = spa_system.get_appointment_repo().find_by_id(app_id);
+    if (!app) return;
+
+    auto client = spa_system.get_client_repo().find_by_id(app->get_client_id());
+    auto employee = spa_system.get_employee_repo().find_by_id(app->get_employee_id());
+    auto room = spa_system.get_room_repo().find_by_id(app->get_room_id());
+    auto service = spa_system.find_service_by_id(app->get_service_id());
+
+    if (client && employee && room && service) {
+        double final_price = service->calculate_cost() * (1.0 - client->get_discount_rate());
+
+        QString desktop_path = QStandardPaths::writableLocation(QStandardPaths::DesktopLocation);
+        QString receipts_folder = desktop_path + "/AuraSPA_Receipts";
+
+        QDir().mkpath(receipts_folder);
+
+        QString full_receipt_path = QString("%1/receipt_app_%2.txt").arg(receipts_folder).arg(app_id);
+
+        FileManager::export_receipt(full_receipt_path.toStdString(), *app, *client, *employee, *room, *service, final_price);
+
+        QDesktopServices::openUrl(QUrl::fromLocalFile(full_receipt_path));
+
+        QMessageBox::information(this, "Успешный экспорт",
+            "Чек сохранен в папку на Рабочем столе:\n" + full_receipt_path);
+    }
 }
