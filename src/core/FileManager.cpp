@@ -5,7 +5,6 @@
 #include <iomanip>
 #include <iostream>
 
-// 1. КЛИЕНТЫ
 void FileManager::load_clients(const std::string& file_path, Repository<Client>& repo) {
     std::ifstream file(file_path);
     if (!file.is_open()) {
@@ -44,7 +43,6 @@ void FileManager::save_clients(const std::string& file_path, const Repository<Cl
     }
 }
 
-// 2. СОТРУДНИКИ (МАСТЕРА)
 void FileManager::load_employees(const std::string& file_path, Repository<Employee>& repo) {
     std::ifstream file(file_path);
     if (!file.is_open()) {
@@ -115,7 +113,6 @@ void FileManager::save_rooms(const std::string& file_path, const Repository<Room
     }
 }
 
-// 4. УСЛУГИ И СПА-ПАКЕТЫ (ПОЛИМОРФИЗМ)
 void FileManager::load_services(const std::string& file_path, std::vector<std::shared_ptr<Service>>& services) {
     std::ifstream file(file_path);
     if (!file.is_open()) {
@@ -140,7 +137,6 @@ void FileManager::load_services(const std::string& file_path, std::vector<std::s
         std::getline(ss, type_tag, ';');
 
         if (type_tag == "SERVICE") {
-            // Чтение одиночной услуги
             std::string id_str, title, price_str, dur_str;
             std::getline(ss, id_str, ';');
             std::getline(ss, title, ';');
@@ -151,7 +147,6 @@ void FileManager::load_services(const std::string& file_path, std::vector<std::s
                 std::stoi(id_str), title, std::stod(price_str), std::stoi(dur_str)
             ));
         } else if (type_tag == "PACKAGE") {
-            // Чтение комплексного пакета
             std::string id_str, title, disc_str, sub_ids;
             std::getline(ss, id_str, ';');
             std::getline(ss, title, ';');
@@ -164,7 +159,6 @@ void FileManager::load_services(const std::string& file_path, std::vector<std::s
         }
     }
 
-    // Собираем пакеты из уже загруженных одиночных услуг
     for (const auto& pkg_info : packages_to_build) {
         auto spa_pkg = std::make_shared<SpaPackage>(pkg_info.id, pkg_info.title, pkg_info.discount);
         std::stringstream sub_ss(pkg_info.sub_ids_str);
@@ -192,7 +186,6 @@ void FileManager::save_services(const std::string& file_path, const std::vector<
     }
 
     for (const auto& service_ptr : services) {
-        // Проверяем через dynamic_cast, пакет это или обычная услуга
         auto pkg_ptr = std::dynamic_pointer_cast<SpaPackage>(service_ptr);
         if (pkg_ptr) {
             file << *pkg_ptr << "\n";
@@ -202,7 +195,6 @@ void FileManager::save_services(const std::string& file_path, const std::vector<
     }
 }
 
-// 5. СКЛАД
 void FileManager::load_inventory(const std::string& file_path, Repository<InventoryItem>& repo) {
     std::ifstream file(file_path);
     if (!file.is_open()) {
@@ -236,7 +228,6 @@ void FileManager::save_inventory(const std::string& file_path, const Repository<
     }
 }
 
-// 6. ЖУРНАЛ ЗАПИСЕЙ (БРОНИРОВАНИЯ)
 void FileManager::load_appointments(const std::string& file_path, Repository<Appointment>& repo) {
     std::ifstream file(file_path);
     if (!file.is_open()) {
@@ -281,7 +272,6 @@ void FileManager::save_appointments(const std::string& file_path, const Reposito
     }
 }
 
-// 7. ЭКСПОРТ ЧЕКА
 void FileManager::export_receipt(const std::string& file_path,
                                 const Appointment& app,
                                 const Client& client,

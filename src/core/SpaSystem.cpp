@@ -73,7 +73,6 @@ int SpaSystem::generate_service_id() {
     return max_id + 1;
 }
 
-// АЛГОРИТМ ПРОВЕРКИ КОЛЛИЗИЙ РЕСУРСОВ (КИЛЛЕР-ФИЧА)
 bool SpaSystem::check_collision(int employee_id, int room_id,
                                const std::string& date_time, int duration_minutes) const {
     std::string new_date = date_time.substr(0, 10);
@@ -95,32 +94,25 @@ bool SpaSystem::check_collision(int employee_id, int room_id,
             continue;
         }
 
-        // Вычисляем длительность существующей процедуры
         auto existing_service = find_service_by_id(existing_app.get_service_id());
         int ex_duration = existing_service ? existing_service->get_duration() : 60;
-
         int ex_start = time_to_minutes(ex_date_time.substr(11, 5));
         int ex_end = ex_start + ex_duration;
 
-        // Если интервалы пересекаются во времени
         if (is_time_overlapped(new_start, new_end, ex_start, ex_end)) {
-            // Проверяем: занят ли мастер?
             if (existing_app.get_employee_id() == employee_id) {
                 return true;
             }
-            // Проверяем: занят ли кабинет/СПА-зона?
             if (existing_app.get_room_id() == room_id) {
                 return true;
             }
         }
     }
-    return false; // Ресурсы свободны!
+    return false;
 }
 
-// БРОНИРОВАНИЕ СЕАНСА С ВАЛИДАЦИЕЙ
 void SpaSystem::schedule_appointment(int client_id, int employee_id, int room_id,
                                      int service_id, const std::string& date_time) {
-    // 1. Проверяем существование сущностей
     if (!client_repo.find_by_id(client_id)) {
         throw EntityNotFoundException("Клиент", client_id);
     }
@@ -143,20 +135,18 @@ void SpaSystem::schedule_appointment(int client_id, int employee_id, int room_id
                                          ") уже заняты на выбранное время!");
     }
 
-    // 3. Создаем новую запись и сохраняем
     int new_id = generate_appointment_id();
     appointment_repo.add(Appointment(new_id, client_id, employee_id, room_id, service_id, date_time, false));
     save_all_data();
 }
 
-// ЗАВЕРШЕНИЕ СЕАНСА (СПИСАНИЕ МАТЕРИАЛОВ И РАСЧЕТ ОПЛАТЫ)
 void SpaSystem::complete_appointment(int appointment_id) {
     auto app = appointment_repo.find_by_id(appointment_id);
     if (!app) {
         throw EntityNotFoundException("Запись на прием", appointment_id);
     }
     if (app->get_is_completed()) {
-        return; // Уже завершен
+        return;
     }
 
     auto client = client_repo.find_by_id(app->get_client_id());
@@ -168,14 +158,11 @@ void SpaSystem::complete_appointment(int appointment_id) {
         throw SpaException("Нарушена целостность данных для завершения сеанса!");
     }
 
-    // 1. расчет стоимости с учетом скидки клиента
     double base_cost = service->calculate_cost();
     double final_cost = base_cost * (1.0 - client->get_discount_rate());
 
-    // 2. Начисление трат клиенту (обновляет скидку в Client)
     client->add_payment(final_cost);
 
-    // 3. Автоматическое списание базовых расходников со склада (оператор -=)
     auto towels = inventory_repo.find_by_id(7);
     if (towels) {
         *towels -= 1.0;
@@ -185,10 +172,8 @@ void SpaSystem::complete_appointment(int appointment_id) {
         *sheets -= 1.0; //
     }
 
-    // 4. Помечаем визит завершенным
     app->complete_appointment();
 
-    // 5. Экспортируем чек в текстовый файл
     std::string receipt_name = "data/receipt_app_" + std::to_string(app->get_id()) + ".txt";
     FileManager::export_receipt(receipt_name, *app, *client, *employee, *room, *service, final_cost);
 
@@ -248,7 +233,6 @@ std::vector<Room> SpaSystem::get_compatible_rooms(int service_id) const {
     if (!s) return result;
 
     for (const auto& room : room_repo.get_all()) {
-        // Баня только в термальной зоне, массаж в массажном зале, бассейн в аква-зоне
         if (s->get_category() == "Банные практики" && room.get_type() == "Термальная зона") result.push_back(room);
         else if (s->get_category() == "Массаж" && room.get_type() == "Массажный зал") result.push_back(room);
         else if (s->get_category() == "Аква-зона" && room.get_type() == "Аква-зона") result.push_back(room);

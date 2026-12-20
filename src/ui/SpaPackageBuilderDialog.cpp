@@ -119,7 +119,6 @@ void SpaPackageBuilderDialog::on_btn_add_service_clicked() {
 
     int service_id = current_item->data(Qt::UserRole).toInt();
 
-    // Защита от дубликатов процедур
     for (int existing_id : selected_service_ids) {
         if (existing_id == service_id) {
             QMessageBox::warning(this, "Повтор услуги", "Данная процедура уже добавлена в состав этого пакета!");
