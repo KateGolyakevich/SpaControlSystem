@@ -16,6 +16,7 @@
 #include <QDir>
 #include <QDesktopServices>
 #include <QUrl>
+#include <QCryptographicHash>
 
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent), spa_system("data") {
@@ -148,7 +149,26 @@ void MainWindow::on_btn_switch_user_clicked() {
     if (!ok) return;
 
     if (chosen.startsWith("🔑")) {
-        user_session = {true, 0, "Администратор комплекса"};
+        bool pass_ok = false;
+        QString input_pass = QInputDialog::getText(
+            this, "Авторизация Администратора",
+            "Введите пароль доступа:", QLineEdit::Password, "", &pass_ok
+        );
+
+        if (!pass_ok || input_pass.isEmpty()) return;
+
+        QByteArray hash_bytes = QCryptographicHash::hash(input_pass.toUtf8(), QCryptographicHash::Sha256);
+        QString entered_hash = QString(hash_bytes.toHex());
+
+        const QString REAL_ADMIN_HASH = "240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9";
+
+        if (entered_hash == REAL_ADMIN_HASH) {
+            user_session = {true, 0, "Администратор комплекса"};
+            QMessageBox::information(this, "Доступ разрешен", "Авторизация пройдена успешно!");
+        } else {
+            QMessageBox::critical(this, "Отказ в доступе", "Неверный пароль администратора!");
+            return;
+        }
     } else {
         for (const auto& emp : spa_system.get_employee_repo().get_all()) {
             if (chosen.contains(QString::fromStdString(emp.get_name()))) {
@@ -157,9 +177,11 @@ void MainWindow::on_btn_switch_user_clicked() {
             }
         }
     }
+
     apply_role_permissions();
     refresh_all_views();
 }
+
 
 void MainWindow::refresh_all_views() {
     refresh_calendar_grid();
@@ -206,7 +228,6 @@ void MainWindow::refresh_calendar_grid() {
         }
     }
 
-    // Занятые слоты: акцентные карточки
     for (const auto& app : spa_system.get_appointment_repo().get_all()) {
         std::string dt = app.get_date_time();
         if (dt.length() < 16) continue;
