@@ -12,6 +12,10 @@ protected:
 
 public:
     Person(int id, std::string name, std::string phone);
+    Person(const Person&) = default;
+    Person& operator=(const Person&) = default;
+    Person(Person&&) noexcept = default;
+    Person& operator=(Person&&) noexcept = default;
 
     virtual ~Person() = default;
 

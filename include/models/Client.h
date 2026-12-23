@@ -15,6 +15,10 @@ public:
     Client();
     Client(int id, const std::string& name, const std::string& phone,
            double discount_rate = 0.0, double total_spent = 0.0);
+    Client(const Client&) = default;
+    Client& operator=(const Client&) = default;
+    Client(Client&&) noexcept = default;
+    Client& operator=(Client&&) noexcept = default;
 
     double get_discount_rate() const;
     double get_total_spent() const;
